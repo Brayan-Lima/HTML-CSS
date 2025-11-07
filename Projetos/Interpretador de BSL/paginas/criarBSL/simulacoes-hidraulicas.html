@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Interpretador para BSL</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="shortcut icon" href="../imagens/favicon.ico" type="image/x-icon">
+</head>
+
+<body>
+  <header>
+    <h1>Interpretador de BSL</h1>
+    <p>Gerador de BSL</p>
+    <nav>
+      <a href="../../Interpretador-de-BSL.html">Interpretador</a>
+      <a href="../info.html">Informações importantes</a>
+      <a href="../versoesBSL.html">Versões do BSL</a>
+      <a href="../exemplosBSL.html">Exemplos de BSL</a>
+      <a href="../criarBSL.html">Gerador de BSL</a>
+    </nav>
+  </header>
+
+  <h2>Configurações</h2>
+  <form id="structForm">
+    <label for="bslMode">Modo:</label>
+    <select id="bslMode">
+      <option value="minutos">Minutos</option>
+      <option value="horas">Horas</option>
+    </select><br>
+
+    <label for="bslVazao">Vazão (ml/s):</label>
+    <input type="number" id="bslVazao" value="1"><br>
+
+    <label for="bslOsciMin">Oscilação mínima:</label>
+    <input type="number" id="bslOsciMin" value="0"><br>
+
+    <label for="bslOsciMax">Oscilação máxima:</label>
+    <input type="number" id="bslOsciMax" value="1"><br>
+
+
+    <button type="button" id="atualizarBtn">Atualizar</button>
+  </form>
+
+  <pre>
+    <code id="codigoBsl">
+def:
+  var vazaoSeg = 1000; /* Em mililitros */
+endDef;
+
+main(infinity):
+  addNoise(0, 1)[vazaoSeg];
+  runCalc(vazaoSeg * 60)[vazaoMin];
+  output("Vazão do aparelho: " + (vazaoMin / 1000) + " l/m");
+  output("");
+  wait(1000);
+endMain; 
+    </code>
+  </pre>
+
+  <button onclick="copiarCodigo()" id="copiar">Copiar</button>
+  <button onclick="salvarCodigo()">Salvar Código</button>
+  <button onclick="carregarCodigo()">Carregar Código Salvo</button>
+  
+  <form id="salvar">
+    <label for="nomeCodigoBsl">Nome do arquivo:</label>
+    <input type="text" id="nomeCodigoBsl" required><br>
+  
+    <label for="tipoArquivo">Extensão do arquivo:</label>
+    <select id="tipoArquivo">
+      <option value="bsl">.bsl (Basic Sequency Language)</option>
+      <option value="txt">.txt (Texto)</option>
+    </select><br>
+  
+    <button type="submit">Baixar código</button>
+  </form>
+  
+  <script>
+    function salvarCodigo() {
+      const codigo = document.getElementById("codigoBsl").innerText;
+      localStorage.setItem("codigoBSL", codigo);
+    }
+  
+    function carregarCodigo() {
+      const codigo = localStorage.getItem("codigoBSL");
+      if (codigo) {
+        document.getElementById("codigoBsl").textContent = codigo;
+      } else {
+        alert("Nenhum código salvo encontrado.");
+      }
+    }
+  
+    // Exportação para arquivo
+    document.getElementById("salvar").addEventListener("submit", function(e) {
+      e.preventDefault();
+  
+      const codigo = document.getElementById("codigoBsl").innerText;
+      const nome = document.getElementById("nomeCodigoBsl").value.trim() || "codigo";
+      const tipoArquivo = document.getElementById("tipoArquivo").value;
+      const nomeArquivo = `${nome}.${tipoArquivo}`;
+  
+      const blob = new Blob([codigo], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+  
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nomeArquivo;
+      a.click();
+  
+      URL.revokeObjectURL(url);
+    });
+  
+    // Copiar código
+    async function copiarCodigo() {
+      const codigo = document.getElementById("codigoBsl").innerText;
+      const botao = document.getElementById("copiar");
+      await navigator.clipboard.writeText(codigo);
+      botao.innerHTML = "Copiado!";
+      setTimeout(() => botao.innerHTML = "Copiar", 1500);
+    }
+  </script>
+
+  <script>
+document.addEventListener("DOMContentLoaded", function () {
+    document.getElementById("atualizarBtn").addEventListener("click", atualizarTexto);
+    atualizarTexto(); // Atualiza ao carregar a página
+});
+
+function atualizarTexto() {
+    const codeElement = document.getElementById("codigoBsl");
+    const modo = document.getElementById("bslMode").value;
+    const vazao = document.getElementById("bslVazao").value || 1;
+    const oscilacaoMin = document.getElementById("bslOsciMin").value || 1;
+    const oscilacaoMax = document.getElementById("bslOsciMax").value || 1;
+
+    if (oscilacaoMin >= oscilacaoMax) {
+    let continuar = window.confirm("A oscilação mínima é maior ou igual à oscilação máxima. Deseja continuar?");
+    
+    if (!continuar) { 
+        location.reload(true);
+    }
+}
+
+
+    let codigoBSL = `
+def:
+  var vazaoSeg = ${vazao}; /* Em mililitros */
+endDef;
+`;
+
+    if (modo === "minutos") {
+        codigoBSL += `
+main(infinity):
+  addNoise(${oscilacaoMin}, ${oscilacaoMax})[vazaoSeg];
+  runCalc(vazaoSeg * 60)[vazaoMin];
+  output("Vazão do aparelho: " + (vazaoMin / 1000) + " l/m");
+  output("");
+  wait(1000);
+endMain;
+`;
+    } else if (modo === "horas") {
+        codigoBSL += `
+main(infinity):
+  addNoise(${oscilacaoMin}, ${oscilacaoMax})[vazaoChuveiroSeg];
+  runCalc(vazaoSeg * 3600)[vazaoHr];
+  output("Vazão do aparelho: " + (vazaoHr / 1000) + " l/h");
+  output("");
+  wait(1000);
+endMain;
+`;
+    }
+
+    codeElement.textContent = codigoBSL;
+}
+
+</script>
+
+</body>
+</html>

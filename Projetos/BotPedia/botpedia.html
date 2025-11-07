@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Busca e Resumo IA Local + Wikipedia</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 30px;
+      max-width: 700px;
+      margin: auto;
+    }
+    h1 {
+      text-align: center;
+    }
+    input, button {
+      width: 100%;
+      padding: 12px;
+      font-size: 16px;
+      margin-top: 15px;
+    }
+    #resposta {
+      margin-top: 25px;
+      background: #f0f0f0;
+      padding: 15px;
+      border-radius: 8px;
+      white-space: pre-wrap;
+      min-height: 80px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Busca e Resumo com IA Local</h1>
+
+  <input id="pergunta" type="text" placeholder="Digite o termo para buscar na Wikipedia..." />
+  <button onclick="buscarEResponder()">Buscar e Resumir</button>
+
+  <div id="resposta">A resposta aparecerá aqui.</div>
+
+  <script type="module">
+    import { responder } from 'botpedia-IA.js';
+
+    async function buscarResumoWikipedia(termo) {
+      const url = `https://pt.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(termo)}`;
+      try {
+        const resposta = await fetch(url);
+        if (!resposta.ok) throw new Error("Artigo não encontrado na Wikipedia.");
+        const dados = await resposta.json();
+        return dados.extract || "Nenhum resumo encontrado para este termo.";
+      } catch (erro) {
+        return `Erro: ${erro.message}`;
+      }
+    }
+
+    async function buscarEResponder() {
+      const pergunta = document.getElementById('pergunta').value.trim();
+      const respostaDiv = document.getElementById('resposta');
+
+      if (!pergunta) {
+        respostaDiv.textContent = "Digite algo para pesquisar.";
+        return;
+      }
+
+      respostaDiv.textContent = "Buscando resumo na Wikipedia...";
+      const resumo = await buscarResumoWikipedia(pergunta);
+
+      respostaDiv.textContent = "Processando resposta da IA local...";
+      const respostaIA = responder(pergunta, resumo);
+
+      respostaDiv.textContent = respostaIA;
+    }
+  </script>
+</body>
+</html>

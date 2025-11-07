@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Interpretador para BSL</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="shortcut icon" href="../../imagens/favicon.ico" type="image/x-icon">
+</head>
+
+<body>
+  <header id="inicio">
+    <h1>Interpretador  de BSL</h1>
+    <p>Exemplos de BSL</p>
+    <nav>
+      <a href="../../Interpretador-de-BSL.html">Interpretador</a>
+      <a href="info.html">Informações importantes</a>
+      <a href="versoesBSL.html">Versões do BSL</a>
+      <a href="exemplosBSL.html">Exemplos de BSL</a>
+      <a href="criarBSL/criarBSL.html">Gerador de BSL</a>
+    </nav>
+  </header>
+  <article>
+    <h2 id="indice">Índice</h2>
+    <form id="formPesquisa">
+      <label for="pesquisa"></label>
+      <input type="search" id="pesquisa">
+      <button type="submit">Enviar</button>
+    </form>
+    <button onclick="irParaElemento('cod1')">Uso de Main</button>
+    <button onclick="irParaElemento('cod2')">Gerador de tabuadas</button>
+    <button onclick="irParaElemento('cod3')">Uso de addNoise</button>
+    <button onclick="irParaElemento('cod4')">Uso de arrays</button>
+    <button onclick="irParaElemento('cod5')">Igualando array</button>
+    <button onclick="irParaElemento('cod6')">Uso de quantity</button>
+    <button onclick="irParaElemento('cod7')">Simulação de vazão de chuveiro</button>
+    <button onclick="irParaElemento('cod8')">Calculador de π (pi)</button>
+
+    <hr>
+
+    <h2 id="cod1">Uso de Main</h2>
+    <pre id="codigo1">
+        <code class="language-bsl">
+main(1):
+  wait(1000);
+  output("Exemplo de main()");
+endMain;
+        </code>
+    </pre>
+    <button onclick="copiarTexto('codigo1', 'botao1')" id="botao1">Copiar</button>
+    <button onclick="irParaElemento('inicio')">Voltar</button>
+
+    <hr>
+
+    <h2 id="cod2">Gerador de tabuada</h2>
+    <pre id="codigo2">
+        <code class="language-bsl">
+def:
+  var i = 0;
+  var resultado = 0;
+endDef;
+    
+main(10):
+  runCalc(i*2)[resultado];
+  output("O resultado da conta " + i + " * 2 = " + resultado);
+  wait(1000);
+  add(1)[i];
+endMain;    
+        </code>
+    </pre>
+    <button onclick="copiarTexto('codigo2', 'botao2')" id="botao2">Copiar</button>
+    <button onclick="irParaElemento('inicio')">Voltar</button>
+
+    <hr>
+
+    <h2 id="cod3">Uso de addNoise</h2>
+    <pre id="codigo3">
+        <code class="language-bsl">
+def:
+  var ruido = 50;
+endDef;
+
+main(10):
+  addNoise[ruido];
+  output("Ruido: " + ruido);
+  wait(1000);
+endMain;    
+        </code>
+    </pre>
+    <button onclick="copiarTexto('codigo3', 'botao3')" id="botao3">Copiar</button>
+    <button onclick="irParaElemento('inicio')">Voltar</button>
+
+    <hr>
+
+    <h2 id="cod4">Uso de <abbr title="Uma variável com multiplos elementos separados por vírgula">arrays</abbr></h2>
+    <pre id="codigo4">
+        <code class="language-bsl">
+def:
+  var meuArray = {10, 20, 30, 40, 50};  /* Define um array */
+endDef;
+
+main(1):
+  set[meuArray](#2, 35);           /* Modifica o terceiro elemento do array (índice 2) para 35 */
+
+  get[meuArray](#2)[elemento];     /* Obtém o valor do terceiro elemento do array e armazena em 'elemento' */
+
+  output("Terceiro elemento do array: " + elemento);                /* Exibe o valor de 'elemento', que agora será 35 */
+endMain;
+        </code>
+    </pre>
+    <button onclick="copiarTexto('codigo4', 'botao4')" id="botao4">Copiar</button>
+    <button onclick="irParaElemento('inicio')">Voltar</button>  
+
+    <hr>
+
+    <h2 id="cod5">Igualando array</h2>
+    <pre id="codigo5">
+        <code class="language-bsl">
+def:
+  var array = {1, 2, 3};
+  var array1 = 0;
+  var array2 = 0; 
+  var array3 = 0;
+  var set = 0;
+endDef;
+
+main(infinity):
+  get[array](#1)[array1];
+  get[array](#2)[array2];
+  get[array](#3)[array3];
+  if (array1 == array3):
+   add(2)[set];
+   set[array](#2, set);
+   if (array2 = array3):
+    output("Array igualado: " + array1 + "," + array2 + "," + array3);
+    end;
+   endif;
+  else:
+   add(1)[set];
+   set[array](#1, set);
+  endIf;
+endMain;    
+        </code>
+    </pre>
+    <button onclick="copiarTexto('codigo5', 'botao5')" id="botao5">Copiar</button>
+    <button onclick="irParaElemento('inicio')">Voltar</button>          
+
+    <hr>
+
+    <h2 id="cod6">Uso de quantity</h2>
+    <pre id="codigo6">
+      <code class="language-bsl">
+def:
+  var meuArray = {10, 20, 30, 40, 50};  /* Define um array */
+endDef;
+
+main(1):
+  quantity[meuArray][tamanhoArray];      
+  output("Tamanho do array: " + tamanhoArray);
+endMain; 
+      </code>
+    </pre>
+    <button onclick="copiarTexto('codigo6', 'botao6')" id="botao6">Copiar</button>
+    <button onclick="irParaElemento('inicio')">Voltar</button>  
+      
+    <hr>
+
+    <h2 id="cod7">Simulação de vazão de chuveiro</h2>
+    <pre id="codigo7">
+    <code class="language-bsl">
+def:
+  var vazaoChuveiroSeg = 1000; /* Em mililitros */
+endDef;
+
+main(infinity):
+  addNoise(0, 1)[vazaoChuveiroSeg];
+  runCalc(vazaoChuveiroSeg * 60)[vazaoChuveiroM];
+  output("Vazão de chuveiro: " + (vazaoChuveiroM / 1000) + " l/m");
+  output("");
+  wait(1000);
+endMain; 
+      </code>
+    </pre>
+    <button onclick="copiarTexto('codigo7', 'botao7')" id="botao7">Copiar</button>
+    <button onclick="irParaElemento('inicio')">Voltar</button>  
+          
+    <hr>
+
+    <h2 id="cod8">Calculador de π (pi)</h2>
+    <pre id="codigo8">
+    <code class="language-bsl">
+def:
+  var valorPi = 0;
+  var sinal = 1;
+  var i = 0;
+  var denominador = 0;
+  var termo = 0;
+endDef;
+
+main(1000):
+  runCalc(2 * i + 1)[denominador];
+  runCalc(1 / denominador)[termo];
+  runCalc(termo * sinal)[termo];
+  runCalc(valorPi + termo)[valorPi];
+  runCalc(sinal * -1)[sinal];
+
+  if (i % 100 == 0):
+    output("📌 Iteração " + i + ": pi ≈ " + (valorPi * 4));
+  endIf;
+
+  if (i == 999):
+    runCalc(valorPi * 4)[valorPi];
+    output("📌 Aproximação final de π (pi): " + valorPi);
+  endIf;
+
+  add(1)[i];
+endMain;
+      </code>
+    </pre>
+    <button onclick="copiarTexto('codigo8', 'botao8')" id="botao8">Copiar</button>
+    <button onclick="irParaElemento('inicio')">Voltar</button>  
+  
+
+  </article>
+  <script>
+    async function copiarTexto(id, idButton) {
+            const codigo = document.getElementById(id).innerText;
+            const botao = document.getElementById(idButton);
+            navigator.clipboard.writeText(codigo)
+            botao.innerHTML = "Copiado";
+            await new Promise(resolve => setTimeout(resolve, 1000)); // Aguarda 1000 ms (1 s) antes de mudar o texto para "Copiar";
+            botao.innerHTML = "Copiar";
+    }
+  </script>
+  <script>
+    document.getElementById("formPesquisa").addEventListener("submit", function(e) {
+    e.preventDefault();
+      // Captura o id do elemento
+    const elemento = document.getElementById("pesquisa");
+      // Seleciona o elemento com o id escolhido e rola a página até ele
+    elemento.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    function irParaElemento(id) {
+      // Captura o id do elemento
+    const elemento = document.getElementById(id);
+      // Seleciona o elemento com o id escolhido e rola a página até ele
+    elemento.scrollIntoView({ behavior: 'smooth' });
+    }
+    
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/default.min.css">  
+  <script>
+    hljs.registerLanguage("bsl", function(hljs) {
+        return {
+            keywords: {
+                keyword: "def var main endDef endMain output set get add runCalc pause if else endif end",
+                literal: "true false",
+                built_in: "quantity addNoise wait"
+            },
+            contains: [
+                hljs.COMMENT(/\/\*/, /\*\//), // Comentários /* */
+                hljs.QUOTE_STRING_MODE, // Strings entre aspas
+                hljs.C_NUMBER_MODE, // Números
+                {
+                    className: "symbol",
+                    begin: /#\d+/ // Índices de arrays (#0, #1, #2, etc.)
+                },
+                {
+                    className: "function",
+                    begin: /\b\w+\(/, end: /\)/, excludeEnd: false // Funções como runCalc(), pause()
+                }
+            ]
+        };
+    });
+    
+    hljs.highlightAll(); // Aplicar o realce
+    </script>
+</body>
+</html>

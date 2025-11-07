@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Interpretador para BSL</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="shortcut icon" href="../imagens/favicon.ico" type="image/x-icon">
+</head>
+
+<body>
+  <header>
+    <h1>Interpretador de BSL</h1>
+    <p>Gerador de BSL</p>
+    <nav>
+      <a href="../../Interpretador-de-BSL.html">Interpretador</a>
+      <a href="../info.html">Informações importantes</a>
+      <a href="../versoesBSL.html">Versões do BSL</a>
+      <a href="../exemplosBSL.html">Exemplos de BSL</a>
+      <a href="../criarBSL.html">Gerador de BSL</a>
+    </nav>
+  </header>
+
+  <h2>Configurações</h2>
+  <form id="structForm">
+    <label for="bslMode">Modo:</label>
+    <select id="bslMode">
+      <option value="conta">Conta única</option>
+      <option value="tabuada">Sequencia (Tabuada)</option>
+    </select><br>
+  
+    <label for="bslOp">Operação:</label>
+    <select id="bslOp">
+      <option value="+">Adição (+)</option>
+      <option value="-">Subtração (-)</option>
+      <option value="*">Multiplicação (*)</option>
+      <option value="/">Divisão (/)</option>
+    </select><br>
+  
+    <div id="tabuadaConfig">
+      <label for="bslTabuadaMax">Até quando a tabuada vai?</label>
+      <input type="number" id="bslTabuadaMax" placeholder="Digite um número (ou vazio para infinito)" value="0"><br>
+
+      <label for="atrasoConta">Atraso da conta (ms):</label>
+      <input type="number" id="atrasoConta" placeholder="Digite um número" value="0"><br>
+
+      <label for="num1">1º número da conta:</label>
+      <input type="number" id="num1" placeholder="Digite um número (ou infinity)" value="0"><br>
+      
+      <label for="num2">2º número da conta:</label>
+      <input type="number" id="num2" placeholder="Digite um número (ou infinity)" value="0"><br>
+
+      <label for="inverterSubtracao">Inverter subtração:</label>
+      <input type="checkbox" id="inverterSubtracao">
+    </div><br>
+    
+    <button type="submit" id="atualizarBtn">Atualizar</button>
+  </form>
+  <!-- Área visível para o usuário -->
+  <pre>
+    <code id="codigoBsl">
+def:
+    var valorPi = 0;
+    var sinal = 1;
+    var i = 0;
+    var denominador = 0;
+    var termo = 0;
+endDef;
+
+main(1000):
+    runCalc(2 * i + 1)[denominador];
+    runCalc(1 / denominador)[termo];
+    runCalc(termo * sinal)[termo];
+    runCalc(valorPi + termo)[valorPi];
+    runCalc(sinal * -1)[sinal];
+
+    if (i % 100 == 0):
+        output("📌 Iteração " + i + ": pi ≈ " + (valorPi * 4));
+    endIf;
+
+    if (i == 999):
+        runCalc(valorPi * 4)[valorPi];
+        output("📌 Aproximação final de π (pi): " + valorPi);
+    endIf;
+
+   add(1)[i];
+endMain;   
+    </code>
+  </pre>
+  
+  <button onclick="copiarCodigo()" id="copiar">Copiar</button>
+  <button onclick="salvarCodigo()">Salvar Código</button>
+  <button onclick="carregarCodigo()">Carregar Código Salvo</button>
+  
+  <form id="salvar">
+    <label for="nomeCodigoBsl">Nome do arquivo:</label>
+    <input type="text" id="nomeCodigoBsl" required><br>
+  
+    <label for="tipoArquivo">Extensão do arquivo:</label>
+    <select id="tipoArquivo">
+      <option value="bsl">.bsl (Basic Sequency Language)</option>
+      <option value="txt">.txt (Texto)</option>
+    </select><br>
+  
+    <button type="submit">Baixar código</button>
+  </form>
+  
+  <script>
+    function salvarCodigo() {
+      const codigo = document.getElementById("codigoBsl").innerText;
+      localStorage.setItem("codigoBSL", codigo);
+    }
+  
+    function carregarCodigo() {
+      const codigo = localStorage.getItem("codigoBSL");
+      if (codigo) {
+        document.getElementById("codigoBsl").textContent = codigo;
+      } else {
+        alert("Nenhum código salvo encontrado.");
+      }
+    }
+  
+    // Exportação para arquivo
+    document.getElementById("salvar").addEventListener("submit", function(e) {
+      e.preventDefault();
+  
+      const codigo = document.getElementById("codigoBsl").innerText;
+      const nome = document.getElementById("nomeCodigoBsl").value.trim() || "codigo";
+      const tipoArquivo = document.getElementById("tipoArquivo").value;
+      const nomeArquivo = `${nome}.${tipoArquivo}`;
+  
+      const blob = new Blob([codigo], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+  
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nomeArquivo;
+      a.click();
+  
+      URL.revokeObjectURL(url);
+    });
+  
+    // Copiar código
+    async function copiarCodigo() {
+      const codigo = document.getElementById("codigoBsl").innerText;
+      const botao = document.getElementById("copiar");
+      await navigator.clipboard.writeText(codigo);
+      botao.innerHTML = "Copiado!";
+      setTimeout(() => botao.innerHTML = "Copiar", 1500);
+    }
+  </script>
+  
+  <script>
+    document.getElementById("structForm").addEventListener("submit", function (e) {
+        e.preventDefault(); // Evita recarregar a página ao atualizar
+        atualizarTexto(); 
+    });
+    
+    function atualizarTexto() {
+        const codeElement = document.getElementById("codigoBsl");
+        const modo = document.getElementById("bslMode").value;
+        const operacao = document.getElementById("bslOp").value;
+        const tabuadaMax = document.getElementById("bslTabuadaMax").value || "0";
+        const atrasoConta = document.getElementById("atrasoConta").value || 0;
+        const inverterSubtracao = document.getElementById("inverterSubtracao").checked;
+        
+        // Converte num1 e num2 para número, evitando erros de comparação
+        const num1 = parseInt(document.getElementById("num1").value) || 0;
+        const num2 = parseInt(document.getElementById("num2").value) || 0;
+    
+        // Declaração inicial de código BSL
+        let codigoBSL = "";
+    
+        // Verifica se `iteracoes` é zero para definir o cabeçalho correto
+        if (iteracoes === 1) {
+            codigoBSL = `
+def:
+    var valorPi = 0;
+    var sinal = 1;
+    var denominador = 0;
+    var termo = 0;
+endDef;
+`;
+    } else {
+        codigoBSL = `
+def:
+    var valorPi = 0;
+    var sinal = 1;
+    var i = 0;
+    var denominador = 0;
+    var termo = 0;
+endDef;
+`;
+        }
+    
+        // Geração do código BSL baseado no modo escolhido
+        if (modo === "conta") {
+          if (operacao === "-" && inverterSubtracao === true) {
+              if (atrasoConta == 0) {
+                codigoBSL += `
+main(1):
+  runCalc(${num2} - ${num1})[resultado];
+  output("O resultado da operação ${num2} - ${num1} = " + resultado);
+endMain;
+    `;
+              } else  {
+                codigoBSL += `
+main(1):
+  runCalc(${num2} - ${num1})[resultado];
+  output("O resultado da operação ${num2} - ${num1} = " + resultado);
+  wait(${atrasoConta});
+endMain;
+    `;
+          }
+            } else {
+              if (atrasoConta === 0) {
+                codigoBSL += `
+main(1):
+  runCalc(${num1} ${operacao} ${num2})[resultado];
+  output("O resultado da operação ${num1} ${operacao} ${num2} = " + resultado);
+endMain;
+    `; 
+              } else {
+                codigoBSL += `
+main(1):
+  runCalc(${num1} ${operacao} ${num2})[resultado];
+  output("O resultado da operação ${num1} ${operacao} ${num2} = " + resultado);
+  wait(${atrasoConta});
+endMain;
+    `; 
+            }
+           }
+        } else {          
+          if (atrasoConta == 0) {
+            codigoBSL += `
+main(${tabuadaMax} + 1):
+  runCalc(i ${operacao} ${num2})[resultado];
+  output("O resultado da operação " + i + " ${operacao} ${num2} = " + resultado);
+  add(${num2})[i];
+endMain;
+    `;
+          } else  {
+            codigoBSL += `
+main(${tabuadaMax} + 1):
+  runCalc(i ${operacao} ${num2})[resultado];
+  output("O resultado da operação " + i + " ${operacao} ${num2} = " + resultado);
+  wait(${atrasoConta});
+  add(${num2})[i];
+endMain;
+    `;
+          }
+        }
+    
+        // Atualiza o código gerado na tela
+        codeElement.textContent = codigoBSL;
+    }
+    
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,148 @@
+  @charset 'UTF-8';
+  
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Truculenta:opsz,wght@12..72,100..900&family=Work+Sans:ital,wght@0,100..900;1,100..900&display=swap');
+
+  *{
+    font-family: sans-serif, Arial, Helvetica, sans-serif; 
+    margin: 0px;
+    padding: 0px;
+  }
+
+  body, html { 
+    background-color: rgb(242, 242, 242);
+  }
+
+  header {
+    color: #008000;
+    background-color: rgb(212, 212, 212);
+    border-radius: 5px;
+    height: 150px;
+    margin: 20px;
+    text-align: center;
+  }
+
+  nav {
+    background-color: rgba(0, 0, 0, 0.17);
+    padding: 9px;
+    margin-top: 40px;
+    box-shadow: 0px 7px 7px rgba(0, 0, 0, 0.534);
+    border-bottom-right-radius: 5px;
+    border-bottom-left-radius: 5px;
+  }
+
+  nav > a {
+    text-decoration: none;
+    color: #019801;
+    padding: 5px;
+    margin: 10px;
+  } 
+
+  nav > a:hover {
+    background-color: #0000002a;
+    border-radius: 5px;
+    transition-duration: 200ms;
+  }
+
+  #iconsole {
+    border-radius: 5px;
+    background: #000;
+    color: #0F0;
+    font-family: monospace;
+    padding: 10px;
+    width: 1000px;
+    height: 1000px;
+    overflow-y: auto;
+    margin: 10px;
+  }
+  
+  #areaConsole {
+    border-radius: 5px;
+    background: #000;
+    color: #0F0;
+    font-family: monospace;
+    padding: 10px;
+    width: 1000px;
+    overflow-y: auto;
+    margin: 10px;
+  }
+
+  #isaida {
+    display: none;
+    border-bottom-right-radius: 5px;
+    border-bottom-left-radius: 5px;
+    border-color: #ffffff;
+    border-width: 1px;
+    background: #000;
+    color: #0F0;
+    font-family: monospace;
+    padding: 10px;
+    width: 1000px;
+    height: 400px;
+    overflow-y: auto;
+    margin-top: 20px;
+    margin-bottom: 20px;
+  }
+
+  form {
+    padding-bottom: 10px;
+  }
+
+  textarea#bslCode {
+    width: 1000px; 
+    height: 150px; 
+    margin: 10px;
+  }
+
+  input#input { 
+    width: 90%;
+    height: 30px; 
+    margin: 10px;
+  }
+
+  input#pesquisa { 
+  
+    width: 300px;
+    margin: 10px;
+  }
+
+  hr {
+    margin: 0px; 
+    padding: 0px;
+  }
+
+  h1 {
+    padding-top: 10px;
+    font-size: 2.5rem;
+  }
+
+  h2 {
+    margin: 10px;
+  }
+
+  article > li {
+    margin: 10px;
+  }
+
+  article > p {
+    text-indent: 1rem;
+  }
+  
+  button {
+    padding: 0px;
+    margin: 10px;
+  }
+
+  #bslCode  {
+    background-color: #0000002a; /* Fundo preto translúcido */
+    overflow-x: auto; /* Permite rolagem horizontal */
+    width: 1000px;
+    border-radius: 10px;
+    margin: 10px;
+    padding: 10px;
+    font-family: monospace;
+    color: #005500;
+    text-decoration: none;
+  }
+
+  
+

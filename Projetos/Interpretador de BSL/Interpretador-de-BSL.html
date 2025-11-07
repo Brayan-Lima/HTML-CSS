@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Interpretador PSS (Pontual Shapes Skelet) - Protótipo</title>
+    <style>
+        body { font-family: 'Inter', sans-serif; display: flex; margin: 0; background-color: #f0f4f8; }
+        #sidebar { width: 40%; max-width: 500px; padding: 20px; background-color: #fff; box-shadow: 2px 0 10px rgba(0,0,0,0.1); display: flex; flex-direction: column; }
+        #editor { width: 100%; height: 60vh; font-family: monospace; font-size: 14px; padding: 15px; border: 1px solid #d1d5db; border-radius: 8px; resize: vertical; box-shadow: inset 0 1px 3px rgba(0,0,0,0.05); transition: border-color 0.3s; }
+        #editor:focus { border-color: #3b82f6; outline: none; }
+        #viewer { flex-grow: 1; height: 100vh; background-color: #1f2937; border-left: 5px solid #3b82f6; }
+        button { margin-top: 15px; padding: 12px; background-color: #3b82f6; color: white; border: none; cursor: pointer; border-radius: 8px; font-weight: 600; transition: background-color 0.3s, transform 0.1s; box-shadow: 0 4px #1e40af; }
+        button:active { transform: translateY(2px); box-shadow: 0 2px #1e40af; }
+        button:hover { background-color: #2563eb; }
+        h2 { margin-top: 0; color: #1f2937; }
+        .info { margin-top: 15px; padding: 12px; background-color: #e0f2fe; border-left: 4px solid #3b82f6; color: #1e40af; border-radius: 4px; font-size: 0.9em; }
+        .error { background-color: #fee2e2; border-left-color: #ef4444; color: #b91c1c; }
+        /* Estilo para a animação de carregamento (Spinner) */
+        .spinner { border: 4px solid rgba(0, 0, 0, 0.1); border-top: 4px solid #3b82f6; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; display: none; margin-left: 10px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .status-content { display: flex; align-items: center; }
+    </style>
+    <!-- Carregar a fonte Inter (Tailwind standard) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Incluindo a biblioteca Three.js para o motor 3D -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <div id="sidebar">
+        <h2>Editor PSS</h2>
+        <textarea id="editor">
+@data
+{
+ !LARGURA = 30; // Dimensão X
+ !ALTURA = 10; // Dimensão Y (Altura Principal)
+ !PROFUNDIDADE = 15; // Dimensão Z
+}
+
+@config
+{
+ -name: "PARALELEPIPEDO";
+ -format: CUBE; // Usamos CUBE, mas com 3 dimensões diferentes
+ -simetry: NONE; 
+ -unit: PX;
+}
+
+@profile.root 
+{
+  -shapetype: rectangular; 
+  -X-SIDE: !LARGURA;    // Lado do eixo X
+  -Z-SIDE: !PROFUNDIDADE; // Lado do eixo Z
+}
+
+// Componente principal para definir a altura do paralelepípedo (eixo Y)
+$main_height
+{
+ -dist: !ALTURA; // Altura principal = 10
+ -root: BASE;
+ -name: "TOP"; // Ponto do topo (0, 10, 0)
+}
+ 
+// Ponto de exemplo para testar conexões com a BASE
+$ponto_teste
+{
+ -dist-X: !LARGURA; // Desloca para o lado em X
+ -dist-Z: !PROFUNDIDADE; // Desloca para a frente em Z
+ -root: BASE;
+ -name: "Canto Base";
+}
+        </textarea>
+        <button onclick="interpretarPSS()">Interpretar e Renderizar</button>
+        <div id="status" class="info">
+            <div class="status-content">
+                <span>Pronto. Clique em Interpretar para visualizar.</span>
+                <div id="loading-spinner" class="spinner"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="viewer"></div>
+
+    <script>
+        // --- CONFIGURAÇÃO DO THREE.JS (MOTOR 3D) ---
+        const viewer = document.getElementById('viewer');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, viewer.clientWidth / viewer.clientHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        
+        // Configurações iniciais
+        renderer.setSize(viewer.clientWidth, viewer.clientHeight);
+        viewer.appendChild(renderer.domElement);
+        scene.background = new THREE.Color(0x1f2937); // Fundo escuro (Tailwind gray-800)
+
+        // Luzes
+        const light1 = new THREE.DirectionalLight(0xffffff, 0.9);
+        light1.position.set(5, 10, 7).normalize();
+        scene.add(light1);
+        const light2 = new THREE.DirectionalLight(0xffffff, 0.5);
+        light2.position.set(-5, -10, -7).normalize();
+        scene.add(light2);
+        scene.add(new THREE.AmbientLight(0x404040, 1.2)); // Luz ambiente
+        
+        // Posição inicial da câmera (ajustada para garantir visualização 3D)
+        camera.position.z = 40; 
+        camera.position.y = 20; 
+        camera.position.x = 30; 
+        camera.lookAt(0, 5, 0); // Olha para o centro da caixa (Y=5)
+        
+        // Mapa para rastrear todos os pontos nomeados do esqueleto
+        const namedPoints = {};
+
+        // Controle de Rotação
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let rotationSpeed = 0.005;
+
+        viewer.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            previousMousePosition = { x: e.offsetX, y: e.offsetY };
+        });
+
+        viewer.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            const deltaMove = {
+                x: e.offsetX - previousMousePosition.x,
+                y: e.offsetY - previousMousePosition.y
+            };
+            // Rotação da cena
+            scene.rotation.y += deltaMove.x * rotationSpeed;
+            scene.rotation.x += deltaMove.y * rotationSpeed;
+            previousMousePosition = { x: e.offsetX, y: e.offsetY };
+        });
+
+        viewer.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+        
+        viewer.addEventListener('mouseleave', () => {
+            isDragging = false;
+        });
+
+        // Função de Animação
+        function animate() {
+            requestAnimationFrame(animate);
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // Ajustar redimensionamento
+        window.addEventListener('resize', () => {
+            camera.aspect = viewer.clientWidth / viewer.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(viewer.clientWidth, viewer.clientHeight);
+        });
+
+        // --- FUNÇÕES DE UTILIDADE ---
+        function limparCena() {
+            const objectsToRemove = [];
+            // Itera de trás para frente, excluindo as primeiras 3 luzes
+            for (let i = scene.children.length - 1; i >= 3; i--) {
+                objectsToRemove.push(scene.children[i]);
+            }
+
+            objectsToRemove.forEach(object => {
+                if (object.geometry) object.geometry.dispose();
+                if (object.material) {
+                    if (Array.isArray(object.material)) {
+                        object.material.forEach(material => material.dispose());
+                    } else {
+                        object.material.dispose();
+                    }
+                }
+                scene.remove(object);
+            });
+
+            // Limpa os pontos nomeados
+            for (const key in namedPoints) {
+                delete namedPoints[key];
+            }
+        }
+
+        function extrairParametros(texto) {
+            const params = {};
+            const regex = /-(.*?):\s*([^;]*?);/g;
+            let match;
+            while ((match = regex.exec(texto)) !== null) {
+                const key = match[1].trim();
+                const rawValue = match[2].trim().replace(/['"]+/g, '');
+                
+                // Trata variáveis PSS (começando com !)
+                if (rawValue.startsWith('!')) {
+                    params[key] = { isVar: true, name: rawValue.substring(1) };
+                } else {
+                    // Tenta converter para número se for o caso
+                    params[key] = isNaN(parseFloat(rawValue)) ? rawValue : parseFloat(rawValue);
+                }
+            }
+            return params;
+        }
+        
+        function updateStatus(message, isError = false) {
+            const statusElement = document.getElementById('status');
+            const spinner = document.getElementById('loading-spinner');
+            statusElement.className = isError ? 'info error' : 'info';
+            statusElement.querySelector('span').textContent = message;
+            spinner.style.display = 'none';
+        }
+
+        // --- INTERPRETADOR PSS (LÓGICA PRINCIPAL) ---
+        function interpretarPSS() {
+            limparCena();
+            const codigo = document.getElementById('editor').value;
+            const spinner = document.getElementById('loading-spinner');
+            spinner.style.display = 'inline-block';
+            updateStatus("Interpretando código PSS...", false);
+
+            try {
+                // 1. Extração dos Blocos (mantendo a ordem original para resolver dependências)
+                const blocos = [];
+                // Regex para capturar blocos @config/profile/data OU $componente
+                const regexBlocos = /@(\w+\.?\w+)?\s*\{([\s\S]*?)\}|\$(\w+\.?\w+)\s*\{([\s\S]*?)\}/g;
+                let matchBloco;
+
+                while ((matchBloco = regexBlocos.exec(codigo)) !== null) {
+                    if (matchBloco[1]) { // Blocos @ (Config/Profile/Data)
+                        blocos.push({ type: 'at', name: matchBloco[1], content: matchBloco[2] });
+                    } else if (matchBloco[3]) { // Blocos $ (Esqueleto/Pontos)
+                        blocos.push({ type: 'dollar', name: matchBloco[3], content: matchBloco[4] });
+                    }
+                }
+
+                const blocosByName = {};
+                blocos.forEach(b => blocosByName[b.name] = b.content);
+
+                // 2. Processamento do Data (Variáveis)
+                const dataBlock = blocosByName['data'] || '';
+                const vars = {};
+                
+                // Variáveis PSS usam sintaxe !nome = valor;
+                dataBlock.replace(/!(\w+)\s*=\s*([^;]*?);/g, (match, varName, varValue) => {
+                    const value = varValue.trim().replace(/['"]+/g, '');
+                    vars[varName] = isNaN(parseFloat(value)) ? value : parseFloat(value);
+                });
+
+
+                // 3. Processamento do Profile e Dimensões
+                const profileRoot = blocosByName['profile.root'] ? extrairParametros(blocosByName['profile.root']) : {};
+                
+                // Ponto inicial assumido: BASE (0, 0, 0)
+                let alturaPrincipal = 0; 
+                namedPoints['BASE'] = new THREE.Vector3(0, 0, 0); 
+                
+
+                // 4. Processamento de Componentes (SHAPE e SKELET em uma única passagem)
+                let mainComponentFound = false;
+                
+                // Itera na ordem em que os blocos apareceram no código
+                blocos.forEach(bloco => {
+                    if (bloco.type === 'dollar') {
+                        const params = extrairParametros(bloco.content);
+                        const componentName = params.name;
+                        
+                        // Substitui variáveis
+                        const distValue = params.dist && params.dist.isVar ? vars[params.dist.name] : (params.dist || 0);
+                        const distYValue = params['dist-Y'] && params['dist-Y'].isVar ? vars[params['dist-Y'].name] : (params['dist-Y'] || 0);
+                        const distZValue = params['dist-Z'] && params['dist-Z'].isVar ? vars[params['dist-Z'].name] : (params['dist-Z'] || 0);
+                        const distXValue = params['dist-X'] && params['dist-X'].isVar ? vars[params['dist-X'].name] : (params['dist-X'] || 0);
+
+
+                        // --- Lógica do Ponto Principal (Determina a Altura do SHAPE) ---
+                        if (!mainComponentFound && params.root === 'BASE' && distValue > 0 && !distXValue && !distZValue && !distYValue) {
+                            alturaPrincipal = distValue;
+                            namedPoints['TOP'] = new THREE.Vector3(0, alturaPrincipal, 0); 
+                            mainComponentFound = true; // Define o eixo principal
+                            
+                            // Adiciona o nome do componente principal ao mapa de pontos nomeados
+                            if (componentName) {
+                                namedPoints[componentName] = namedPoints['TOP'];
+                            }
+                            return; // Componente principal processado
+                        }
+                        
+                        // --- Lógica dos Pontos Secundários (SKELET) ---
+                        
+                        // Determina a Coordenada Raiz para o cálculo do deslocamento
+                        let currentRoot = namedPoints[params.root]; 
+                        
+                        if (!currentRoot) {
+                            // Se a raiz for um nome de ponto (como topo_principal) que ainda não foi criado
+                            // Isso só deve acontecer se a ordem do código estiver errada, então pulamos para evitar erro
+                            return; 
+                        }
+                        
+                        // Se o ponto não é o principal, calculamos sua posição e o desenhamos
+                        
+                        // Se há dist, e não há dist-X/Y/Z explícito, o dist é o offsetX
+                        const offsetX = distXValue || distValue; 
+                        const offsetY = distYValue;
+                        const offsetZ = distZValue;
+                        
+                        const geometriaPonto = new THREE.SphereGeometry(2.5, 16, 16);
+                        const materialPonto = new THREE.MeshPhongMaterial({ color: 0xffa500 }); // Laranja
+
+                        const ponto = new THREE.Mesh(geometriaPonto, materialPonto);
+                        
+                        // Calcula a posição final
+                        ponto.position.x = currentRoot.x + offsetX;
+                        ponto.position.y = currentRoot.y + offsetY;
+                        ponto.position.z = currentRoot.z + offsetZ;
+                        
+                        scene.add(ponto);
+
+                        // Armazena a coordenada do novo ponto para ser usada como raiz em componentes futuros
+                        if (componentName) {
+                             namedPoints[componentName] = ponto.position;
+                        }
+
+                        // Opcional: Adiciona um cilindro para conectar o ponto ao seu ROOT
+                        if (currentRoot.distanceTo(ponto.position) > 0.01) {
+                            const distance = currentRoot.distanceTo(ponto.position);
+                            const linkGeom = new THREE.CylinderGeometry(0.5, 0.5, distance, 8);
+                            const linkMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3 });
+                            const link = new THREE.Mesh(linkGeom, linkMat);
+
+                            // Posição: no ponto médio entre a raiz e o ponto
+                            link.position.copy(currentRoot).lerp(ponto.position, 0.5);
+
+                            // Rotação: aponta para o novo ponto
+                            link.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), ponto.position.clone().sub(currentRoot).normalize());
+                            
+                            scene.add(link);
+                        }
+                    }
+                });
+
+                // 5. Criação da Geometria Principal (SHAPE) - Sempre a última para sobrepor o SKELET
+                const configParams = blocosByName['config'] ? extrairParametros(blocosByName['config']) : {};
+                let geometria;
+                let statusMessage = '';
+                let materialColor = 0x3b82f6; // Padrão CYLINDER
+                
+                if (alturaPrincipal > 0) {
+                    
+                    if (configParams.format === 'CYLINDER') {
+                        // Lógica para CYLINDER (Tronco de Cone)
+                        const raioBase = profileRoot.BASE || 0;
+                        const raioTopo = profileRoot.TOP || 0;
+                        geometria = new THREE.CylinderGeometry(
+                            raioTopo,
+                            raioBase,
+                            alturaPrincipal,
+                            64 
+                        );
+                        statusMessage = `Interpretação concluída! Modelo: ${configParams.name || 'Sem Nome'} (CYLINDER). Altura: ${alturaPrincipal}, Raio Base: ${raioBase}, Raio Topo: ${raioTopo}.`;
+
+                    } else if (configParams.format === 'CUBE') {
+                        // Lógica para CUBE/BOX (Paralelepípedo)
+                        const sideX = profileRoot['X-SIDE'] || profileRoot.SIDE || alturaPrincipal; 
+                        const sideZ = profileRoot['Z-SIDE'] || profileRoot.SIDE || sideX;           
+
+                        geometria = new THREE.BoxGeometry(
+                            sideX,           // Largura (X)
+                            alturaPrincipal, // Altura (Y)
+                            sideZ            // Profundidade (Z)
+                        );
+                        materialColor = 0x805ad5; // Roxo para CUBE/BOX
+                        statusMessage = `Interpretação concluída! Modelo: ${configParams.name || 'Sem Nome'} (Paralelepípedo). Dimensões: ${sideX}x${alturaPrincipal}x${sideZ}.`;
+                    }
+                }
+                
+                if (geometria) {
+                    // Material ajustado para ser sólido e translúcido, mais fácil de ver
+                    const materialShape = new THREE.MeshPhongMaterial({ 
+                        color: materialColor, 
+                        transparent: true, 
+                        opacity: 0.7 
+                    });
+                    const shape = new THREE.Mesh(geometria, materialShape);
+                    // Centraliza a forma para que a BASE (Y=0) fique na parte inferior
+                    shape.position.y = alturaPrincipal / 2; 
+                    scene.add(shape);
+                    
+                    updateStatus(statusMessage);
+                } else if (blocos.length > 0) {
+                     updateStatus(`Interpretação concluída. Nenhuma geometria principal renderizada. (Verifique se '-format' está definido e a altura principal do esqueleto, '-dist', está ligada à 'BASE')`, false);
+                } else {
+                     updateStatus(`Pronto. Clique em Interpretar para visualizar.`, false);
+                }
+                
+            } catch (error) {
+                console.error("Erro na interpretação PSS:", error);
+                updateStatus(`ERRO DE SINTAXE/INTERPRETAÇÃO: ${error.message}. Verifique a sintaxe PSS.`, true);
+            }
+        }
+        
+        // Inicializa com o código de exemplo
+        window.onload = interpretarPSS;
+
+    </script>
+</body>
+</html>
